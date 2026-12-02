@@ -11,11 +11,14 @@ from app.core.config import (
 )
 
 from app.core.logging_config import logger
+
 from app.api.health import router as health_router
+from app.api.datasets import router as datasets_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
     logger.info("ARQON AI backend started successfully")
 
     yield
@@ -36,6 +39,7 @@ async def global_exception_handler(
     request: Request,
     exc: Exception
 ):
+
     logger.exception(
         "Unhandled exception occurred: %s",
         exc
@@ -52,6 +56,7 @@ async def global_exception_handler(
 
 @app.get("/")
 def root():
+
     logger.info("Root endpoint accessed")
 
     return {
@@ -65,4 +70,11 @@ app.include_router(
     health_router,
     prefix=API_PREFIX,
     tags=["System Health"]
+)
+
+
+app.include_router(
+    datasets_router,
+    prefix=f"{API_PREFIX}/datasets",
+    tags=["Dataset Management"]
 )
