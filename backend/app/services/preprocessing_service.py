@@ -16,8 +16,12 @@ def preprocess_dataset(
     file_path: str,
     target_column: str,
     test_size: float = 0.2,
-    random_state: int = 42
+    random_state: int = 42,
+    task_type: str = "classification"
 ):
+
+    if task_type not in {"classification", "regression"}:
+        raise ValueError("Unsupported task type")
 
     dataset_path = (PROJECT_ROOT / file_path).resolve()
 
@@ -49,14 +53,19 @@ def preprocess_dataset(
         raise ValueError("Target column contains missing values")
 
     X = dataframe.drop(columns=[target_column])
-
     y = dataframe[target_column]
 
     if X.shape[1] == 0:
         raise ValueError("No feature columns found")
 
     if y.nunique() < 2:
-        raise ValueError("Target must contain at least two classes")
+        raise ValueError("Target must contain at least two unique values")
+
+    if (
+        task_type == "regression"
+        and not pd.api.types.is_numeric_dtype(y)
+    ):
+        raise ValueError("Regression requires a numeric target")
 
     numeric_features = X.select_dtypes(
         include=["number"]
@@ -107,25 +116,26 @@ def preprocess_dataset(
         ]
     )
 
+    stratification = (
+        y if task_type == "classification" else None
+    )
+
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
         test_size=test_size,
         random_state=random_state,
-        stratify=y
+        stratify=stratification
     )
 
-    X_train_processed = preprocessor.fit_transform(
-        X_train
-    )
+    X_train_processed = preprocessor.fit_transform(X_train)
 
-    X_test_processed = preprocessor.transform(
-        X_test
-    )
+    X_test_processed = preprocessor.transform(X_test)
 
     feature_names = preprocessor.get_feature_names_out().tolist()
 
     return {
+        "task_type": task_type,
         "X_train": X_train_processed,
         "X_test": X_test_processed,
         "y_train": y_train,
