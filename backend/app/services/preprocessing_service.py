@@ -59,7 +59,9 @@ def preprocess_dataset(
         raise ValueError("No feature columns found")
 
     if y.nunique() < 2:
-        raise ValueError("Target must contain at least two unique values")
+        raise ValueError(
+            "Target must contain at least two unique values"
+        )
 
     if (
         task_type == "regression"
@@ -136,16 +138,26 @@ def preprocess_dataset(
 
     return {
         "task_type": task_type,
+
+        "X_train_raw": X_train.copy(),
+        "X_test_raw": X_test.copy(),
+
         "X_train": X_train_processed,
         "X_test": X_test_processed,
+
         "y_train": y_train,
         "y_test": y_test,
+
         "feature_names": feature_names,
+
         "numeric_features": numeric_features,
         "categorical_features": categorical_features,
+
         "train_rows": len(X_train),
         "test_rows": len(X_test),
+
         "train_shape": X_train_processed.shape,
         "test_shape": X_test_processed.shape,
+
         "preprocessor": preprocessor
     }
