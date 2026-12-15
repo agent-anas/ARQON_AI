@@ -14,6 +14,7 @@ from app.core.logging_config import logger
 
 from app.api.health import router as health_router
 from app.api.datasets import router as datasets_router
+from app.api.monitoring import router as monitoring_router
 
 
 @asynccontextmanager
@@ -77,4 +78,10 @@ app.include_router(
     datasets_router,
     prefix=f"{API_PREFIX}/datasets",
     tags=["Dataset Management"]
+)
+
+
+app.include_router(
+    monitoring_router,
+    prefix=API_PREFIX
 )

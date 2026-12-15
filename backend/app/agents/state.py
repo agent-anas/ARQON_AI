@@ -1,4 +1,4 @@
-from typing import TypedDict, Optional
+from typing import Any, TypedDict, Optional
 
 
 class AgentState(TypedDict):
@@ -30,5 +30,22 @@ class AgentState(TypedDict):
     execution_result: Optional[dict]
 
     # Workflow monitoring
+    agent_messages: list[str]
+    error: Optional[str]
+
+
+class MonitoringAgentState(TypedDict, total=False):
+
+    reference_data: Any
+    current_data: Any
+    y_true: Any
+    y_pred: Any
+    task_type: Optional[str]
+    baseline_metrics: Optional[dict]
+    baseline_task_type: Optional[str]
+
+    monitoring_report: Optional[dict]
+    monitoring_summary: Optional[dict]
+    monitoring_status: Optional[str]
     agent_messages: list[str]
     error: Optional[str]
