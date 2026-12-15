@@ -1,5 +1,10 @@
 from typing import Any, TypedDict, Optional
 
+from app.schemas.experiment_recommendation import (
+    ExperimentHistoryAnalysis,
+    RecommendationResult,
+)
+
 
 class AgentState(TypedDict):
 
@@ -49,3 +54,14 @@ class MonitoringAgentState(TypedDict, total=False):
     monitoring_status: Optional[str]
     agent_messages: list[str]
     error: Optional[str]
+
+
+class ExperimentMemoryAgentState(TypedDict, total=False):
+
+    experiment_analysis: ExperimentHistoryAnalysis | dict[str, Any]
+    recommendation_result: RecommendationResult | dict[str, Any]
+
+    archive_explanation: dict[str, Any] | None
+    archive_status: str
+    agent_messages: list[str]
+    error: str | None

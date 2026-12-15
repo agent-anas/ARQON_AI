@@ -15,6 +15,9 @@ from app.core.logging_config import logger
 from app.api.health import router as health_router
 from app.api.datasets import router as datasets_router
 from app.api.monitoring import router as monitoring_router
+from app.api.experiment_recommendations import (
+    router as experiment_recommendations_router,
+)
 
 
 @asynccontextmanager
@@ -84,4 +87,10 @@ app.include_router(
 app.include_router(
     monitoring_router,
     prefix=API_PREFIX
+)
+
+
+app.include_router(
+    experiment_recommendations_router,
+    prefix=f"{API_PREFIX}/experiments",
 )
