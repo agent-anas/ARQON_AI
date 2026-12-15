@@ -11,6 +11,8 @@ from app.core.config import (
 )
 
 from app.core.logging_config import logger
+from app.schemas.errors import InternalServerErrorResponse
+from app.schemas.health import RootResponse
 
 from app.api.health import router as health_router
 from app.api.datasets import router as datasets_router
@@ -58,7 +60,16 @@ async def global_exception_handler(
     )
 
 
-@app.get("/")
+@app.get(
+    "/",
+    response_model=RootResponse,
+    responses={
+        500: {
+            "model": InternalServerErrorResponse,
+            "description": "An unexpected server error occurred.",
+        },
+    },
+)
 def root():
 
     logger.info("Root endpoint accessed")

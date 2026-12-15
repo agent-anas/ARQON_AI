@@ -12,6 +12,7 @@ from app.schemas.monitoring import (
     PerformanceMonitoringRequest,
     PerformanceMonitoringResponse,
 )
+from app.schemas.errors import HTTPErrorResponse, InternalServerErrorResponse
 from app.services.monitoring_service import generate_monitoring_report
 
 
@@ -32,7 +33,20 @@ def _invalid_monitoring_input() -> HTTPException:
     )
 
 
-@router.post("/drift", response_model=DriftMonitoringResponse)
+@router.post(
+    "/drift",
+    response_model=DriftMonitoringResponse,
+    responses={
+        422: {
+            "model": HTTPErrorResponse,
+            "description": "The monitoring input is invalid.",
+        },
+        500: {
+            "model": InternalServerErrorResponse,
+            "description": "An unexpected server error occurred.",
+        },
+    },
+)
 def monitor_drift(
     request: DriftMonitoringRequest,
 ) -> DriftMonitoringResponse:
@@ -49,6 +63,16 @@ def monitor_drift(
 @router.post(
     "/performance",
     response_model=PerformanceMonitoringResponse,
+    responses={
+        422: {
+            "model": HTTPErrorResponse,
+            "description": "The monitoring input is invalid.",
+        },
+        500: {
+            "model": InternalServerErrorResponse,
+            "description": "An unexpected server error occurred.",
+        },
+    },
 )
 def monitor_performance(
     request: PerformanceMonitoringRequest,
@@ -64,7 +88,20 @@ def monitor_performance(
         raise _invalid_monitoring_input() from exc
 
 
-@router.post("/report", response_model=MonitoringReportResponse)
+@router.post(
+    "/report",
+    response_model=MonitoringReportResponse,
+    responses={
+        422: {
+            "model": HTTPErrorResponse,
+            "description": "The monitoring input is invalid.",
+        },
+        500: {
+            "model": InternalServerErrorResponse,
+            "description": "An unexpected server error occurred.",
+        },
+    },
+)
 def monitor_report(
     request: MonitoringReportRequest,
 ) -> MonitoringReportResponse:
@@ -91,7 +128,16 @@ def monitor_report(
         raise _invalid_monitoring_input() from exc
 
 
-@router.get("/health", response_model=MonitoringHealthResponse)
+@router.get(
+    "/health",
+    response_model=MonitoringHealthResponse,
+    responses={
+        500: {
+            "model": InternalServerErrorResponse,
+            "description": "An unexpected server error occurred.",
+        },
+    },
+)
 def monitoring_health() -> MonitoringHealthResponse:
     return MonitoringHealthResponse(
         service="model_monitoring",

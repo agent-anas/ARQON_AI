@@ -43,6 +43,21 @@ ARQON AI is an autonomous machine learning research and optimization platform in
 - Secure execution.
 - Evidence-based optimization.
 
+#AutoML Evaluation
+
+Candidate models are selected using cross-validation on the training partition.
+The holdout test partition is evaluated only for the selected model. When
+using `preprocess_dataset`, pass its `X_train_raw`, `X_test_raw`, and
+`preprocessor` values to `train_and_evaluate_models` so preprocessing is fit
+independently within each CV fold.
+
+#Dataset Profiling Safety
+
+CSV profiling is capped at 64 MiB by default. Set
+`ARQON_PROFILE_MAX_FILE_SIZE_BYTES` to a positive byte count to configure the
+limit. Uploads above the profiling limit remain stored but cannot be profiled;
+datasets are never silently truncated.
+
 #Research Objective
 
 Investigate whether historical machine learning experiment outcomes and production monitoring evidence improve future experiment prioritization while reducing computational cost without significantly reducing predictive performance.

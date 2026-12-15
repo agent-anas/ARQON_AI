@@ -714,12 +714,34 @@ def test_existing_dataset_api_and_health_route_remain_available(monkeypatch):
     monkeypatch.setattr(
         datasets_api,
         "profile_dataset",
-        lambda path: {"total_rows": 2, "columns": {"x": "int64"}},
+        lambda path: {
+            "total_rows": 2,
+            "total_columns": 1,
+            "total_missing_values": 0,
+            "duplicate_rows": 0,
+            "columns": {
+                "x": {
+                    "data_type": "int64",
+                    "missing_values": 0,
+                    "unique_values": 2,
+                    "statistics": {
+                        "mean": 1.5,
+                        "median": 1.5,
+                        "minimum": 1.0,
+                        "maximum": 2.0,
+                    },
+                },
+            },
+        },
     )
     monkeypatch.setattr(
         datasets_api,
         "calculate_data_quality",
-        lambda profile: {"overall_quality_score": 100},
+        lambda profile: {
+            "completeness_score": 100,
+            "uniqueness_score": 100,
+            "overall_quality_score": 100,
+        },
     )
     try:
         dataset_response = client.get("/api/v1/datasets/7/profile")

@@ -53,3 +53,19 @@ dist/
 Thumbs.db
 # MLflow artifacts
 experiments/mlflow_artifacts/
+
+# Generated build outputs
+/build/
+/frontend/build/
+
+# MLflow runtime data
+/mlruns/
+/mlartifacts/
+/backend/mlruns/
+/backend/mlartifacts/
+
+# Sensitive credential files
+*.pem
+*.key
+*credentials*.json
+*service-account*.json

@@ -19,6 +19,7 @@ from app.schemas.experiment_recommendation import (
     RecommendationRequest,
     RecommendationResult,
 )
+from app.schemas.errors import HTTPErrorResponse
 from app.services.aei_recommendation_service import (
     rank_experiment_candidates,
 )
@@ -154,6 +155,20 @@ def _validated_archive_explanations(
 @router.post(
     "/recommendations",
     response_model=ExperimentRecommendationAPIResponse,
+    responses={
+        422: {
+            "model": HTTPErrorResponse,
+            "description": "The recommendation request is invalid.",
+        },
+        500: {
+            "model": HTTPErrorResponse,
+            "description": "Recommendations or explanations could not be generated.",
+        },
+        503: {
+            "model": HTTPErrorResponse,
+            "description": "Experiment history is temporarily unavailable.",
+        },
+    },
 )
 def recommend_experiments(
     request: ExperimentRecommendationAPIRequest,
