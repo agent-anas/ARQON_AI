@@ -255,6 +255,10 @@ def test_profile_response_model_preserves_optional_statistics(
                 id=1,
                 file_path="datasets/uploads/profile.csv",
                 original_filename="profile.csv",
+                file_format="csv",
+                file_size_bytes=12,
+                status="uploaded",
+                created_at="2026-12-16T00:00:00Z",
             )
 
     monkeypatch.setattr(

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { motion } from 'framer-motion'
-import { AlertCircle, ArrowDown, ArrowUp, Atom, CheckCircle2, CircleHelp, LoaderCircle, ShieldCheck, Sparkles } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowUp, Atom, CheckCircle2, CircleHelp, Database, LoaderCircle, ShieldCheck, Sparkles } from 'lucide-react'
+import { useWorkspace } from '../context/useWorkspace'
 import { getApiErrorMessage, getRecommendations } from '../services/api'
-import type { RecommendationResponse, TaskType } from '../types/api'
+import type { TaskType } from '../types/api'
 
 const metricChoices: Record<TaskType, string[]> = {
   classification: ['accuracy', 'f1_weighted', 'precision_weighted', 'recall_weighted', 'precision', 'recall', 'f1_score'],
@@ -11,26 +12,44 @@ const metricChoices: Record<TaskType, string[]> = {
 }
 
 export function RecommendationsPage() {
-  const [taskType, setTaskType] = useState<TaskType>('classification')
-  const [objectiveMetric, setObjectiveMetric] = useState('accuracy')
-  const [signature, setSignature] = useState('')
-  const [exactMatch, setExactMatch] = useState(false)
-  const [resultCount, setResultCount] = useState(10)
-  const [explanations, setExplanations] = useState(true)
-  const [result, setResult] = useState<RecommendationResponse | null>(null)
+  const {
+    selectedDataset,
+    selectedDatasetId,
+    recommendations,
+    updateRecommendationConfiguration,
+    setRecommendationResult,
+  } = useWorkspace()
+  const {
+    taskType,
+    objectiveMetric,
+    datasetSignature: signature,
+    exactDatasetMatching: exactMatch,
+    resultCount,
+    explanations,
+    result,
+  } = recommendations
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   function changeTask(value: TaskType) {
-    setTaskType(value)
-    setObjectiveMetric(value === 'classification' ? 'accuracy' : 'r2')
-    setResult(null)
+    updateRecommendationConfiguration({
+      taskType: value,
+      objectiveMetric: value === 'classification' ? 'accuracy' : 'r2',
+    })
   }
 
   async function requestRecommendations(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
     setLoading(true)
+    const requestConfiguration = {
+      taskType,
+      objectiveMetric,
+      datasetSignature: signature,
+      exactDatasetMatching: exactMatch,
+      resultCount,
+      explanations,
+    }
     try {
       const response = await getRecommendations({
         task_type: taskType,
@@ -41,7 +60,7 @@ export function RecommendationsPage() {
         ranking_policy: 'aei-pareto-v1',
         explanation_enabled: explanations,
       })
-      setResult(response)
+      setRecommendationResult(response, requestConfiguration)
     } catch (requestError) {
       setError(getApiErrorMessage(requestError))
     } finally {
@@ -60,6 +79,14 @@ export function RecommendationsPage() {
         <div className="page-intro-icon page-intro-icon--violet"><Atom size={22} /></div>
       </motion.section>
 
+      <div className="workspace-context-note" role="status">
+        <Database size={15} />
+        {selectedDatasetId === null
+          ? <span>No active dataset is selected.</span>
+          : <span>Active dataset: <strong>{selectedDataset?.original_filename ?? `#${selectedDatasetId}`}</strong></span>}
+        <small>AEI uses the optional dataset signature below; the recommendation API does not accept a dataset ID.</small>
+      </div>
+
       <div className="recommendation-layout">
         <form className="panel recommendation-form" onSubmit={(event) => void requestRecommendations(event)}>
           <div className="panel-heading">
@@ -75,30 +102,30 @@ export function RecommendationsPage() {
           </label>
           <label className="field-group">
             <span>Objective metric</span>
-            <select value={objectiveMetric} onChange={(event) => setObjectiveMetric(event.target.value)}>
+            <select value={objectiveMetric} onChange={(event) => updateRecommendationConfiguration({ objectiveMetric: event.target.value })}>
               {metricChoices[taskType].map((metric) => <option value={metric} key={metric}>{metric}</option>)}
             </select>
             <small className="field-help">Only task-compatible metrics are selectable.</small>
           </label>
           <label className="field-group">
             <span>Dataset signature <small>OPTIONAL</small></span>
-            <input value={signature} onChange={(event) => setSignature(event.target.value)} placeholder="e.g. churn-data-v2" maxLength={256} />
+            <input value={signature} onChange={(event) => updateRecommendationConfiguration({ datasetSignature: event.target.value })} placeholder="e.g. churn-data-v2" maxLength={256} />
             <small className="field-help">Use a safe identifier, not a path or URI.</small>
           </label>
           <label className={`toggle-row${exactMatch ? ' toggle-row--active' : ''}`}>
             <div><strong>Exact dataset matching</strong><span>Only use history with this signature.</span></div>
-            <input type="checkbox" checked={exactMatch} onChange={(event) => setExactMatch(event.target.checked)} />
+            <input type="checkbox" checked={exactMatch} onChange={(event) => updateRecommendationConfiguration({ exactDatasetMatching: event.target.checked })} />
             <span className="toggle-switch" aria-hidden="true" />
           </label>
           {exactMatch && !signature.trim() && <div className="inline-alert inline-alert--info"><CircleHelp size={15} /> Add a dataset signature to enable exact matching.</div>}
           <div className="form-two-column">
             <label className="field-group">
               <span>Maximum results</span>
-              <input type="number" min={1} max={50} value={resultCount} onChange={(event) => setResultCount(Math.max(1, Math.min(50, Number(event.target.value) || 1)))} />
+              <input type="number" min={1} max={50} value={resultCount} onChange={(event) => updateRecommendationConfiguration({ resultCount: Math.max(1, Math.min(50, Number(event.target.value) || 1)) })} />
             </label>
             <label className={`toggle-row explanation-toggle${explanations ? ' toggle-row--active' : ''}`}>
               <div><strong>ARCHIVE explanations</strong><span>Generate narrative context.</span></div>
-              <input type="checkbox" checked={explanations} onChange={(event) => setExplanations(event.target.checked)} />
+              <input type="checkbox" checked={explanations} onChange={(event) => updateRecommendationConfiguration({ explanations: event.target.checked })} />
               <span className="toggle-switch" aria-hidden="true" />
             </label>
           </div>

@@ -704,6 +704,10 @@ def test_existing_dataset_api_and_health_route_remain_available(monkeypatch):
                 id=7,
                 original_filename="sample.csv",
                 file_path="C:\\private\\sample.csv",
+                file_format="csv",
+                file_size_bytes=128,
+                status="uploaded",
+                created_at="2026-12-16T00:00:00Z",
             )
 
     class FakeDatabase:

@@ -6,6 +6,7 @@ import {
   BarChart3,
   CheckCircle2,
   CircleHelp,
+  Database,
   Gauge,
   LoaderCircle,
   RefreshCw,
@@ -20,10 +21,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { useWorkspace } from '../context/useWorkspace'
 import { createMonitoringReport, getApiErrorMessage, getMonitoringHealth, monitorDrift, monitorPerformance } from '../services/api'
-import type { DriftResponse, MonitoringReportResponse, PerformanceResponse, TabularRecord, TaskType } from '../types/api'
-
-type MonitorTab = 'drift' | 'performance' | 'report'
+import type { TabularRecord, TaskType } from '../types/api'
 
 const referenceExample = JSON.stringify(
   [{ feature_a: 12, feature_b: 0.5 }, { feature_a: 13, feature_b: 0.6 }, { feature_a: 11, feature_b: 0.4 }],
@@ -67,19 +67,18 @@ function parseValues(value: string): Array<string | number | boolean | null> {
 }
 
 export function MonitoringPage() {
-  const [tab, setTab] = useState<MonitorTab>('drift')
+  const { selectedDataset, selectedDatasetId, monitoring, updateMonitoring } = useWorkspace()
+  const { tab, taskType, drift, performance, report } = monitoring
   const [reference, setReference] = useState(referenceExample)
   const [current, setCurrent] = useState(currentExample)
   const [yTrue, setYTrue] = useState('[1, 0, 1, 1]')
   const [yPred, setYPred] = useState('[1, 0, 0, 1]')
-  const [taskType, setTaskType] = useState<TaskType>('classification')
-  const [drift, setDrift] = useState<DriftResponse | null>(null)
-  const [performance, setPerformance] = useState<PerformanceResponse | null>(null)
-  const [report, setReport] = useState<MonitoringReportResponse | null>(null)
   const [engine, setEngine] = useState('')
   const [monitoringOnline, setMonitoringOnline] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const setTab = (value: typeof tab) => updateMonitoring({ tab: value })
+  const setTaskType = (value: TaskType) => updateMonitoring({ taskType: value })
 
   useEffect(() => {
     let active = true
@@ -106,14 +105,14 @@ export function MonitoringPage() {
           reference_data: { records: parseRecords(reference) },
           current_data: { records: parseRecords(current) },
         })
-        setDrift(result)
+        updateMonitoring({ drift: result })
       } else if (tab === 'performance') {
         const result = await monitorPerformance({
           y_true: parseValues(yTrue),
           y_pred: parseValues(yPred),
           task_type: taskType,
         })
-        setPerformance(result)
+        updateMonitoring({ performance: result })
       } else {
         const result = await createMonitoringReport({
           reference_data: { records: parseRecords(reference) },
@@ -122,7 +121,7 @@ export function MonitoringPage() {
           y_pred: parseValues(yPred),
           task_type: taskType,
         })
-        setReport(result)
+        updateMonitoring({ report: result })
       }
     } catch (requestError) {
       setError(requestError instanceof SyntaxError || requestError instanceof Error && !('response' in requestError)
@@ -151,6 +150,14 @@ export function MonitoringPage() {
         </div>
         <div className="page-intro-icon page-intro-icon--mint"><Activity size={22} /></div>
       </motion.section>
+
+      <div className="workspace-context-note" role="status">
+        <Database size={15} />
+        {selectedDatasetId === null
+          ? <span>No active dataset is selected.</span>
+          : <span>Active dataset: <strong>{selectedDataset?.original_filename ?? `#${selectedDatasetId}`}</strong></span>}
+        <small>The monitoring API currently accepts submitted snapshots and does not accept a dataset ID.</small>
+      </div>
 
       <div className="monitoring-layout">
         <section className="panel monitor-workspace">

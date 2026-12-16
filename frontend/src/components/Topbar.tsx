@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, ChevronRight, Menu, Search } from 'lucide-react'
 import { navigationItems } from '../config/navigation'
+import { useWorkspace } from '../context/useWorkspace'
 import { getApiHealth } from '../services/api'
 
 interface TopbarProps {
@@ -22,6 +23,7 @@ const routeTitles: Record<string, string> = {
 export function Topbar({ onMenuClick }: TopbarProps) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const { selectedDataset, selectedDatasetId } = useWorkspace()
   const [apiOnline, setApiOnline] = useState<boolean | null>(null)
   const [query, setQuery] = useState('')
   const [noticeOpen, setNoticeOpen] = useState(false)
@@ -49,10 +51,21 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <div className="breadcrumb">
           <span>ARQON AI</span>
           <ChevronRight size={14} />
-          <strong>{routeTitles[pathname] ?? 'Workspace'}</strong>
+          <strong>{routeTitles[pathname] ?? (pathname.startsWith('/datasets/') ? 'Dataset details' : 'Workspace')}</strong>
         </div>
       </div>
       <div className="topbar-actions">
+        {selectedDatasetId !== null && (
+          <Link
+            className="topbar-dataset-context"
+            to={`/datasets/${selectedDatasetId}`}
+            title="Open the active dataset"
+            aria-label={`Active dataset: ${selectedDataset?.original_filename ?? `Dataset ${selectedDatasetId}`}`}
+          >
+            <span>DATA</span>
+            {selectedDataset?.original_filename ?? `#${selectedDatasetId}`}
+          </Link>
+        )}
         <div className="search-wrap">
           <label className="search-field">
             <Search size={16} />

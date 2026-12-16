@@ -1,15 +1,23 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RecommendationsPage } from './RecommendationsPage'
+import { WorkspaceProvider } from '../context/WorkspaceContext'
 import type { RecommendationRequest, RecommendationResponse } from '../types/api'
 
-const { getRecommendations } = vi.hoisted(() => ({
+const { getApiErrorMessage, getDatasetProfile, getDatasets, getRecommendations, isApiNotFound } = vi.hoisted(() => ({
+  getApiErrorMessage: vi.fn(),
+  getDatasetProfile: vi.fn(),
+  getDatasets: vi.fn(),
   getRecommendations: vi.fn(),
+  isApiNotFound: vi.fn(),
 }))
 
 vi.mock('../services/api', () => ({
-  getApiErrorMessage: () => 'API request failed',
+  getApiErrorMessage,
+  getDatasetProfile,
+  getDatasets,
   getRecommendations,
+  isApiNotFound,
 }))
 
 const coldStartResponse: RecommendationResponse = {
@@ -54,12 +62,21 @@ const coldStartResponse: RecommendationResponse = {
 
 describe('AEI recommendation page', () => {
   beforeEach(() => {
+    window.localStorage.clear()
+    getApiErrorMessage.mockReturnValue('API request failed')
+    getDatasetProfile.mockReset()
+    getDatasets.mockReset().mockResolvedValue([])
+    isApiNotFound.mockReset().mockReturnValue(false)
     getRecommendations.mockReset()
     getRecommendations.mockResolvedValue(coldStartResponse)
   })
 
   it('shows approved cold-start templates without invented ranking evidence', async () => {
-    render(<RecommendationsPage />)
+    render(
+      <WorkspaceProvider>
+        <RecommendationsPage />
+      </WorkspaceProvider>,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Generate recommendations' }))
 
     await waitFor(() => {

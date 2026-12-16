@@ -50,5 +50,10 @@ class DatasetQualityResult(BaseModel):
 class DatasetProfileResponse(BaseModel):
     dataset_id: int
     filename: str
+    original_filename: str
+    file_format: str
+    file_size_bytes: int
+    status: str
+    created_at: datetime
     profiling: DatasetProfilingResult
     data_quality: DatasetQualityResult

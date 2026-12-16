@@ -32,6 +32,11 @@ export interface DatasetColumnProfile {
 export interface DatasetProfile {
   dataset_id: number
   filename: string
+  original_filename: string
+  file_format: string
+  file_size_bytes: number
+  status: string
+  created_at: string
   profiling: {
     total_rows: number
     total_columns: number

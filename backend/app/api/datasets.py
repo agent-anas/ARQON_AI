@@ -4,6 +4,7 @@ from fastapi import (
     File,
     UploadFile,
     HTTPException,
+    Query,
     status
 )
 
@@ -62,6 +63,30 @@ async def upload_dataset(
 
 
 @router.get(
+    "",
+    response_model=list[DatasetResponse],
+    responses={
+        500: {
+            "model": InternalServerErrorResponse,
+            "description": "The dataset catalog could not be loaded.",
+        },
+    },
+)
+def list_datasets(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    return (
+        db.query(Dataset)
+        .order_by(Dataset.created_at.desc(), Dataset.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+
+@router.get(
     "/{dataset_id}/profile",
     response_model=DatasetProfileResponse,
     response_model_exclude_none=True,
@@ -116,6 +141,11 @@ def get_dataset_profile(
         return {
             "dataset_id": dataset.id,
             "filename": dataset.original_filename,
+            "original_filename": dataset.original_filename,
+            "file_format": dataset.file_format,
+            "file_size_bytes": dataset.file_size_bytes,
+            "status": dataset.status,
+            "created_at": dataset.created_at,
             "profiling": profile,
             "data_quality": quality
         }

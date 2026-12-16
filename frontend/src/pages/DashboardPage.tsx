@@ -16,10 +16,18 @@ import {
 } from 'lucide-react'
 import { NeuralNetwork } from '../components/NeuralNetwork'
 import { Reactor } from '../components/Reactor'
+import { useWorkspace } from '../context/useWorkspace'
 import { getApiHealth } from '../services/api'
 import type { ApiHealth } from '../types/api'
 
 export function DashboardPage() {
+  const {
+    datasets,
+    datasetsError,
+    datasetsHasMore,
+    datasetsLoading,
+    selectedDataset,
+  } = useWorkspace()
   const [health, setHealth] = useState<ApiHealth | null>(null)
   const [healthChecked, setHealthChecked] = useState(false)
 
@@ -54,10 +62,16 @@ export function DashboardPage() {
     },
     {
       label: 'Dataset catalog',
-      value: 'Not connected',
-      footnote: 'Upload and profile are available',
+      value: datasetsLoading
+        ? 'Loading'
+        : datasetsError
+          ? 'Unavailable'
+          : `${datasets.length}${datasetsHasMore ? '+' : ''} loaded`,
+      footnote: selectedDataset
+        ? `Active: ${selectedDataset.original_filename}`
+        : 'No active dataset selected',
       icon: Database,
-      tone: 'blue',
+      tone: datasetsError ? 'rose' : 'blue',
       pulse: false,
     },
     {

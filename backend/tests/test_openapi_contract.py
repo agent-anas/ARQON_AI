@@ -10,6 +10,7 @@ def test_openapi_documents_all_frontend_routes_and_response_models():
         "/": "get",
         "/api/v1/health": "get",
         "/api/v1/datasets/upload": "post",
+        "/api/v1/datasets": "get",
         "/api/v1/datasets/{dataset_id}/profile": "get",
         "/api/v1/monitoring/drift": "post",
         "/api/v1/monitoring/performance": "post",
@@ -29,7 +30,11 @@ def test_openapi_documents_all_frontend_routes_and_response_models():
                 "application/json"
             ]
         )
-        if method == "post" or "{dataset_id}" in path:
+        if (
+            method == "post"
+            or "{dataset_id}" in path
+            or path == "/api/v1/datasets"
+        ):
             assert "422" in operation["responses"]
 
     assert "400" in paths["/api/v1/datasets/upload"]["post"]["responses"]

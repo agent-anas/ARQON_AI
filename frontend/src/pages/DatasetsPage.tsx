@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { Link, useNavigate } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, Database, FileSpreadsheet, LoaderCircle, UploadCloud } from 'lucide-react'
-import { getApiErrorMessage, getDatasetProfile, uploadDataset } from '../services/api'
-import type { DatasetProfile, DatasetUpload } from '../types/api'
+import { useWorkspace } from '../context/useWorkspace'
+import { getApiErrorMessage, uploadDataset } from '../services/api'
+import type { DatasetUpload } from '../types/api'
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -12,8 +14,21 @@ function formatBytes(bytes: number): string {
 
 export function DatasetsPage() {
   const fileInput = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
+  const {
+    datasets,
+    datasetsLoading: catalogLoading,
+    datasetsError: catalogError,
+    datasetsHasMore: catalogHasMore,
+    refreshDatasets,
+    loadMoreDatasets,
+    selectDataset,
+    selectedDatasetId,
+    selectedDatasetProfile: profile,
+    selectedDatasetProfileLoading,
+    selectedDatasetProfileError,
+  } = useWorkspace()
   const [upload, setUpload] = useState<DatasetUpload | null>(null)
-  const [profile, setProfile] = useState<DatasetProfile | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -25,12 +40,11 @@ export function DatasetsPage() {
     }
     setError('')
     setLoading(true)
-    setProfile(null)
     try {
       const saved = await uploadDataset(file)
       setUpload(saved)
-      const datasetProfile = await getDatasetProfile(saved.id)
-      setProfile(datasetProfile)
+      await refreshDatasets()
+      selectDataset(saved.id)
     } catch (requestError) {
       setError(getApiErrorMessage(requestError))
     } finally {
@@ -46,7 +60,7 @@ export function DatasetsPage() {
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> DATA WORKSPACE</div>
           <h1>Datasets</h1>
-          <p>Upload a CSV and inspect its profile. Dataset listing and persistence history are not exposed by the current API.</p>
+          <p>Upload a CSV, inspect its profile, and browse datasets saved in your workspace.</p>
         </div>
         <div className="page-intro-icon"><Database size={22} /></div>
       </motion.section>
@@ -87,13 +101,99 @@ export function DatasetsPage() {
         <article className="panel catalog-panel">
           <div className="panel-heading">
             <div><span className="panel-overline">DATA CATALOG</span><h3>Your workspace</h3></div>
-            <span className="status-pill status-pill--muted"><span /> Listing unavailable</span>
+            <span className={`status-pill${datasets.length ? ' status-pill--success' : ' status-pill--muted'}`}>
+              <span /> {datasets.length} {datasets.length === 1 ? 'dataset' : 'datasets'}
+            </span>
           </div>
-          <div className="catalog-unavailable">
-            <div className="catalog-orbit"><Database size={23} /></div>
-            <strong>No dataset listing endpoint</strong>
-            <p>The backend supports uploading a dataset and retrieving its profile by ID, but does not expose a catalog route.</p>
-          </div>
+          {catalogError && (
+            <div className="inline-alert inline-alert--error" role="alert">
+              <AlertCircle size={16} />Could not load saved datasets: {catalogError}
+            </div>
+          )}
+          {catalogLoading && datasets.length === 0 && (
+            <div className="catalog-unavailable" role="status">
+              <LoaderCircle className="spin" size={23} />
+              <strong>Loading saved datasets...</strong>
+            </div>
+          )}
+          {!catalogLoading && !catalogError && datasets.length === 0 && (
+            <div className="catalog-unavailable">
+              <div className="catalog-orbit"><Database size={23} /></div>
+              <strong>No datasets yet</strong>
+              <p>Upload a CSV to add it to your persistent dataset catalog.</p>
+            </div>
+          )}
+          {datasets.length > 0 && (
+            <>
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Dataset</th>
+                      <th>Format</th>
+                      <th>Size</th>
+                      <th>Status</th>
+                      <th>Uploaded</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {datasets.map((dataset) => (
+                      <tr
+                        key={dataset.id}
+                        className={`dataset-catalog-row${dataset.id === selectedDatasetId ? ' dataset-catalog-row--selected' : ''}`}
+                        role="link"
+                        tabIndex={0}
+                        aria-label={`View details for ${dataset.original_filename}`}
+                        onClick={() => {
+                          selectDataset(dataset.id)
+                          navigate(`/datasets/${dataset.id}`)
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            selectDataset(dataset.id)
+                            navigate(`/datasets/${dataset.id}`)
+                          }
+                        }}
+                      >
+                        <td>{dataset.original_filename}</td>
+                        <td><span className="type-chip">{dataset.file_format.toUpperCase()}</span></td>
+                        <td>{formatBytes(dataset.file_size_bytes)}</td>
+                        <td>{dataset.status}</td>
+                        <td>{new Date(dataset.created_at).toLocaleString()}</td>
+                        <td>
+                          <Link
+                            className="text-link dataset-detail-link"
+                            to={`/datasets/${dataset.id}`}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              selectDataset(dataset.id)
+                            }}
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            View Details
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {catalogLoading && (
+                <p className="table-disclaimer" role="status">Updating saved datasets...</p>
+              )}
+              {catalogHasMore && !catalogLoading && (
+                <button
+                  className="button button-secondary"
+                  onClick={() => void loadMoreDatasets()}
+                  type="button"
+                >
+                  Load more datasets
+                </button>
+              )}
+            </>
+          )}
         </article>
       </section>
 
@@ -110,6 +210,18 @@ export function DatasetsPage() {
             <div><span>Uploaded</span><strong>{new Date(upload.created_at).toLocaleString()}</strong></div>
           </div>
         </section>
+      )}
+
+      {selectedDatasetProfileLoading && selectedDatasetId !== null && (
+        <div className="catalog-unavailable" role="status">
+          <LoaderCircle className="spin" size={20} />
+          <strong>Loading the selected dataset profile...</strong>
+        </div>
+      )}
+      {selectedDatasetProfileError && (
+        <div className="inline-alert inline-alert--error" role="alert">
+          <AlertCircle size={16} />{selectedDatasetProfileError}
+        </div>
       )}
 
       {profile && (

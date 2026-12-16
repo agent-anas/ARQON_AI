@@ -31,6 +31,16 @@ export async function uploadDataset(file: File): Promise<DatasetUpload> {
   return data
 }
 
+export async function getDatasets(
+  limit = 50,
+  offset = 0,
+): Promise<DatasetUpload[]> {
+  const { data } = await api.get<DatasetUpload[]>('/datasets', {
+    params: { limit, offset },
+  })
+  return data
+}
+
 export async function getDatasetProfile(datasetId: number): Promise<DatasetProfile> {
   const { data } = await api.get<DatasetProfile>(`/datasets/${datasetId}/profile`)
   return data
@@ -85,4 +95,8 @@ export function getApiErrorMessage(error: unknown): string {
   if (typeof detail === 'string' && detail.length > 0) return detail
   if (typeof status === 'number') return `The service returned an error (${status}).`
   return 'The ARQON API could not be reached. Check the backend connection and try again.'
+}
+
+export function isApiNotFound(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 404
 }

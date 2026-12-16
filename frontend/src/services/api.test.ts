@@ -4,6 +4,7 @@ import {
   createMonitoringReport,
   getApiErrorMessage,
   getApiHealth,
+  getDatasets,
   getDatasetProfile,
   getMonitoringHealth,
   getRecommendations,
@@ -30,6 +31,24 @@ describe('ARQON API client', () => {
 
     await expect(getApiHealth()).resolves.toEqual(health)
     expect(api.get).toHaveBeenCalledWith('/health')
+  })
+
+  it('loads the dataset catalog with bounded pagination parameters', async () => {
+    const datasets = [{
+      id: 7,
+      filename: 'stored.csv',
+      original_filename: 'sample.csv',
+      file_format: 'csv',
+      file_size_bytes: 128,
+      status: 'uploaded',
+      created_at: '2026-12-16T00:00:00Z',
+    }]
+    vi.mocked(api.get).mockResolvedValueOnce({ data: datasets })
+
+    await expect(getDatasets(25, 50)).resolves.toEqual(datasets)
+    expect(api.get).toHaveBeenCalledWith('/datasets', {
+      params: { limit: 25, offset: 50 },
+    })
   })
 
   it('uses only the existing dataset and monitoring routes', async () => {
